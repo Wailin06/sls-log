@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Logarithmic Graphs Educator</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --primary: #059669; /* Emerald 600 */
+            --primary-hover: #047857; /* Emerald 700 */
+            --inverse: #ea580c; /* Orange 600 */
+            --bg-color: #ecfdf5; /* Emerald 50 */
+            --card-bg: #ffffff;
+            --text-main: #0f172a;
+            --text-muted: #475569;
+            --border: #cbd5e1;
+        }
+
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1100px;
+            width: 100%;
+            background: var(--card-bg);
+            padding: 30px;
+            border-radius: 16px;
+            box-shadow: 0 10px 30px rgba(5, 150, 105, 0.1);
+        }
+
+        h1 {
+            text-align: center;
+            color: var(--primary);
+            margin-top: 0;
+            font-size: 2.2rem;
+        }
+
+        /* Dynamic Equation Display */
+        .equation-display {
+            text-align: center;
+            font-size: 2rem;
+            margin-bottom: 25px;
+            padding: 20px;
+            background: #d1fae5;
+            border-radius: 12px;
+            font-family: 'Cambria', 'Times New Roman', serif;
+            font-style: italic;
+            color: var(--primary-hover);
+            letter-spacing: 1px;
+            position: relative;
+        }
+
+        .inverse-equation {
+            display: none;
+            color: var(--inverse);
+            font-size: 1.4rem;
+            margin-top: 10px;
+        }
+
+        /* Main Layout */
+        .grid-layout {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 30px;
+        }
+
+        @media (max-width: 900px) {
+            .grid-layout { grid-template-columns: 1fr; }
+        }
+
+        /* Graph Area */
+        .chart-wrapper {
+            background: white;
+            padding: 20px;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            height: 550px;
+            position: relative;
+        }
+
+        /* Controls / Sliders */
+        .controls-panel {
+            background: #f8fafc;
+            padding: 25px;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        .slider-group {
+            display: flex;
+            flex-direction: column;
+        }
+        .slider-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: var(--text-main);
+        }
+        .val-badge {
+            background: #a7f3d0;
+            color: var(--primary-hover);
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-family: monospace;
+            font-size: 1.1rem;
+            font-weight: bold;
+        }
+        input[type="range"] {
+            width: 100%;
+            cursor: pointer;
+            accent-color: var(--primary);
+            height: 6px;
+        }
+
+        /* Toggles */
+        .toggle-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-top: 10px;
+            padding: 15px;
+            background: #fffbeb;
+            border: 1px solid #fde68a;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+        .toggle-group input { width: 18px; height: 18px; cursor: pointer; accent-color: var(--inverse); }
+        .toggle-group label { font-weight: 600; color: #b45309; cursor: pointer; }
+
+        /* Educational Content */
+        .lesson-notes {
+            margin-top: 35px;
+            padding-top: 25px;
+            border-top: 2px solid var(--border);
+        }
+        .lesson-notes h3 {
+            color: var(--primary);
+            margin-top: 0;
+        }
+        .notes-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+        }
+        .note-card {
+            background: #f8fafc;
+            padding: 15px;
+            border-left: 4px solid var(--primary);
+            border-radius: 4px;
+            line-height: 1.5;
+        }
+        .math-var {
+            font-family: 'Times New Roman', serif;
+            font-style: italic;
+            font-weight: bold;
+            font-size: 1.2rem;
+            color: var(--primary);
+        }
+        code {
+            background: #e2e8f0;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-family: monospace;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Logarithmic Functions Explorer</h1>
+
+    <!-- Live Mathematical Equation -->
+    <div class="equation-display" id="equationContainer">
+        <div id="equationText">y = 1.0 · log₂(x - 0.0) + 0.0</div>
+        <div class="inverse-equation" id="inverseText">Inverse: y = 2^x</div>
+    </div>
+
+    <div class="grid-layout">
+        <!-- Canvas for Chart.js -->
+        <div class="chart-wrapper">
+            <canvas id="logChart"></canvas>
+        </div>
+        
+        <!-- Interactive Sliders -->
+        <div class="controls-panel">
+            <div class="slider-group">
+                <div class="slider-header">
+                    <span>Base (b)</span>
+                    <span class="val-badge" id="valB">2.0</span>
+                </div>
+                <!-- Base goes from 1.1 to 10 (base 1 is undefined for logs) -->
+                <input type="range" id="sliderB" min="1.1" max="10" step="0.1" value="2">
+            </div>
+
+            <div class="slider-group">
+                <div class="slider-header">
+                    <span>Multiplier (a)</span>
+                    <span class="val-badge" id="valA">1.0</span>
+                </div>
+                <input type="range" id="sliderA" min="-4" max="4" step="0.1" value="1">
+            </div>
+
+            <div class="slider-group">
+                <div class="slider-header">
+                    <span>Horizontal Shift (h)</span>
+                    <span class="val-badge" id="valH">0.0</span>
+                </div>
+                <input type="range" id="sliderH" min="-5" max="5" step="0.5" value="0">
+            </div>
+
+            <div class="slider-group">
+                <div class="slider-header">
+                    <span>Vertical Shift (k)</span>
+                    <span class="val-badge" id="valK">0.0</span>
+                </div>
+                <input type="range" id="sliderK" min="-5" max="5" step="0.5" value="0">
+            </div>
+
+            <label class="toggle-group">
+                <input type="checkbox" id="toggleInverse">
+                <span>Show Inverse Function (<span style="font-family: serif; font-style: italic;">y = bˣ</span>)</span>
+            </label>
+        </div>
+    </div>
+
+    <!-- Educational Notes -->
+    <div class="lesson-notes">
+        <h3>Understanding Logarithms: <span style="font-family: serif; font-style: italic;">y = a · log<sub>b</sub>(x - h) + k</span></h3>
+        <div class="notes-grid">
+            <div class="note-card">
+                <div><strong>What is a Logarithm?</strong></div>
+                <p>A logarithm answers the question: <em>"To what power do I need to raise the base to get x?"</em><br>
+                If <span class="math-var">b<sup>y</sup> = x</span>, then <span class="math-var">log<sub>b</sub>(x) = y</span>.</p>
+            </div>
+            <div class="note-card">
+                <div><span class="math-var">b</span> - <strong>The Base</strong></div>
+                <p>Must be strictly greater than 0 and not equal to 1. Notice how changing the base alters the "steepness" of the curve.</p>
+            </div>
+            <div class="note-card">
+                <div><strong>The Domain & Asymptote</strong></div>
+                <p>You cannot take the log of zero or a negative number! Therefore, the domain is strictly <span class="math-var">x > h</span>. The red dashed line is the <strong>Vertical Asymptote</strong> at <span class="math-var">x = h</span>.</p>
+            </div>
+            <div class="note-card">
+                <div><strong>The Inverse Relationship</strong></div>
+                <p>Logarithmic and Exponential functions are inverse operations. If you toggle the inverse button, you will see they are perfect mirror images across the diagonal line <span class="math-var">y = x</span>.</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // --- Custom Chart.js Plugin to Draw Arrows on Axes ---
+    const drawAxesArrowsPlugin = {
+        id: 'drawAxesArrows',
+        afterDraw: (chart) => {
+            const { ctx, chartArea: { left, right, top, bottom }, scales: { x, y } } = chart;
+            if (!x || !y) return; 
+
+            const arrowSize = 12;
+            ctx.save();
+            ctx.fillStyle = '#475569'; 
+            ctx.beginPath();
+
+            const xOrigin = x.getPixelForValue(0);
+            const yOrigin = y.getPixelForValue(0);
+
+            // X-axis Arrow (Right)
+            ctx.moveTo(right + 5, yOrigin);
+            ctx.lineTo(right - arrowSize + 5, yOrigin - arrowSize / 2.5);
+            ctx.lineTo(right - arrowSize + 5, yOrigin + arrowSize / 2.5);
+
+            // Y-axis Arrow (Top)
+            ctx.moveTo(xOrigin, top - 5);
+            ctx.lineTo(xOrigin - arrowSize / 2.5, top + arrowSize - 5);
+            ctx.lineTo(xOrigin + arrowSize / 2.5, top + arrowSize - 5);
+
+            ctx.fill();
+            ctx.restore();
+        }
+    };
+
+    // --- State and DOM Elements ---
+    const ctx = document.getElementById('logChart').getContext('2d');
+    
+    const sliders = {
+        A: document.getElementById('sliderA'),
+        B: document.getElementById('sliderB'),
+        H: document.getElementById('sliderH'),
+        K: document.getElementById('sliderK')
+    };
+    
+    const uiDisplays = {
+        A: document.getElementById('valA'),
+        B: document.getElementById('valB'),
+        H: document.getElementById('valH'),
+        K: document.getElementById('valK'),
+        Eq: document.getElementById('equationText'),
+        InvText: document.getElementById('inverseText')
+    };
+
+    const toggleInverse = document.getElementById('toggleInverse');
+
+    // --- Chart Initialization ---
+    const chart = new Chart(ctx, {
+        type: 'line',
+        data: {
+            datasets:[
+                {
+                    label: 'Logarithm',
+                    data: [],
+                    borderColor: '#059669', // Emerald
+                    borderWidth: 3,
+                    pointRadius: 0,
+                    fill: false,
+                    tension: 0.1
+                },
+                {
+                    label: 'Vertical Asymptote',
+                    data:[],
+                    borderColor: '#ef4444', // Red
+                    borderWidth: 2,
+                    borderDash: [5, 5],
+                    pointRadius: 0,
+                    fill: false
+                },
+                {
+                    label: 'Exponential Inverse',
+                    data:[],
+                    borderColor: '#ea580c', // Orange
+                    borderWidth: 3,
+                    pointRadius: 0,
+                    fill: false,
+                    tension: 0.1,
+                    hidden: true // Hidden by default
+                },
+                {
+                    label: 'y = x (Line of Reflection)',
+                    data:[],
+                    borderColor: '#94a3b8', // Gray
+                    borderWidth: 1.5,
+                    borderDash: [3, 3],
+                    pointRadius: 0,
+                    fill: false,
+                    hidden: true // Hidden by default
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            layout: { padding: 15 },
+            scales: {
+                x: {
+                    type: 'linear',
+                    min: -6,  // Fixed viewing window
+                    max: 14,  
+                    position: 'center',  
+                    grid: { color: '#cbd5e1', lineWidth: 1.5 },
+                    border: { display: false },
+                    ticks: { stepSize: 2, color: '#334155', font: { weight: 'bold' } }
+                },
+                y: {
+                    min: -10, // Fixed viewing window
+                    max: 10,
+                    position: 'center', 
+                    grid: { color: '#cbd5e1', lineWidth: 1.5 },
+                    border: { display: false },
+                    ticks: { 
+                        stepSize: 2, color: '#334155', font: { weight: 'bold' },
+                        callback: val => val === 0 ? '' : val 
+                    }
+                }
+            },
+            plugins: {
+                legend: { display: false },
+                tooltip: { enabled: false }
+            }
+        },
+        plugins:[drawAxesArrowsPlugin]
+    });
+
+    // --- Math & Helper Functions ---
+    // JavaScript uses natural log (base e). To get log base b, we use Math.log(x) / Math.log(b)
+    function getLogBaseB(x, b) {
+        return Math.log(x) / Math.log(b);
+    }
+
+    function updateGraph() {
+        let A = parseFloat(sliders.A.value);
+        if (A === 0) A = 0.01; // Prevent zero to keep the curve visible
+        const B = parseFloat(sliders.B.value);
+        const H = parseFloat(sliders.H.value);
+        const K = parseFloat(sliders.K.value);
+        const showInverse = toggleInverse.checked;
+
+        const logData = [];
+        const inverseData =[];
+
+        // 1. Generate Log Data (y = a * log_b(x - h) + k)
+        // We generate dense points very close to 'h' to make the asymptote curve look smooth
+        for (let dx = 0.001; dx <= 0.1; dx += 0.005) {
+            let y = A * getLogBaseB(dx, B) + K;
+            if (y >= -20 && y <= 20) logData.push({ x: H + dx, y: y });
+        }
+        // Then generate standard points for the rest of the graph
+        for (let dx = 0.1; dx <= 25; dx += 0.2) {
+            let y = A * getLogBaseB(dx, B) + K;
+            if (y >= -20 && y <= 20) logData.push({ x: H + dx, y: y });
+        }
+
+        // 2. Generate Vertical Asymptote Line Data
+        const asymptoteData =[
+            { x: H, y: -15 },
+            { x: H, y: 15 }
+        ];
+
+        // 3. Generate Inverse Exponential Data & y=x line
+        if (showInverse) {
+            for (let x = -10; x <= 15; x += 0.2) {
+                // The inverse of y = a*log_b(x-h)+k is y = b^((x-k)/a) + h
+                let y = Math.pow(B, (x - K) / A) + H;
+                if (y <= 20) {
+                    inverseData.push({ x: x, y: y });
+                }
+            }
+            
+            // y = x Line
+            chart.data.datasets[3].data =[{x: -15, y: -15}, {x: 15, y: 15}];
+            chart.data.datasets[3].hidden = false;
+        } else {
+            chart.data.datasets[3].hidden = true;
+        }
+
+        // Apply Data to Chart
+        chart.data.datasets[0].data = logData;
+        chart.data.datasets[1].data = asymptoteData;
+        chart.data.datasets[2].data = inverseData;
+        chart.data.datasets[2].hidden = !showInverse;
+        
+        chart.update('none'); // Update without animation
+
+        // --- Update UI Text ---
+        uiDisplays.A.innerText = A.toFixed(1);
+        uiDisplays.B.innerText = B.toFixed(1);
+        uiDisplays.H.innerText = H.toFixed(1);
+        uiDisplays.K.innerText = K.toFixed(1);
+        
+        // Format live equation
+        const signH = H >= 0 ? "-" : "+";
+        const signK = K >= 0 ? "+" : "-";
+        
+        // Base formatting (if B is approximately e, we could label it ln, but keeping it generic is better)
+        uiDisplays.Eq.innerHTML = `y = ${A.toFixed(1)} · log<sub>${B.toFixed(1)}</sub>(x ${signH} ${Math.abs(H).toFixed(1)}) ${signK} ${Math.abs(K).toFixed(1)}`;
+
+        // Inverse Equation Text
+        if (showInverse) {
+            uiDisplays.InvText.style.display = 'block';
+            let expPower = `(x ${K >= 0 ? '-' : '+'} ${Math.abs(K).toFixed(1)}) / ${A.toFixed(1)}`;
+            if (A === 1 && K === 0) expPower = `x`;
+            
+            let expEquation = `Inverse: y = ${B.toFixed(1)}<sup>${expPower}</sup>`;
+            if (H !== 0) expEquation += ` ${H > 0 ? '+' : '-'} ${Math.abs(H).toFixed(1)}`;
+            
+            uiDisplays.InvText.innerHTML = expEquation;
+        } else {
+            uiDisplays.InvText.style.display = 'none';
+        }
+    }
+
+    // --- Event Listeners ---
+    Object.values(sliders).forEach(slider => {
+        slider.addEventListener('input', updateGraph);
+    });
+    toggleInverse.addEventListener('change', updateGraph);
+
+    // Run once on load
+    updateGraph();
+</script>
+
+</body>
+</html>
